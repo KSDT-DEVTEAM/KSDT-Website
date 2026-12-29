@@ -18,17 +18,17 @@ function isPastLastSlot(day: DaySchedule, date: Date) {
 }
 
 type ScheduleModalProps = {
-  open: boolean;
   onClose: () => void;
 };
 
-export function ScheduleModal({ open, onClose }: ScheduleModalProps) {
-  const [dayIndex, setDayIndex] = useState(0);
-  const [now, setNow] = useState<Date | null>(null);
+export function ScheduleModal({ onClose }: ScheduleModalProps) {
+  const [now, setNow] = useState(() => new Date());
+  const [dayIndex, setDayIndex] = useState(() => {
+    const today = getLocalWeeklySchedule(now)[now.getDay()];
+    return isPastLastSlot(today, now) ? (now.getDay() + 1) % 7 : now.getDay();
+  });
 
   useEffect(() => {
-    if (!open) return;
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -39,30 +39,16 @@ export function ScheduleModal({ open, onClose }: ScheduleModalProps) {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = "";
     };
-  }, [open, onClose]);
+  }, [onClose]);
 
-  // Keep the "now" indicator live while the pop-up is open, without
+  // Keep the "now" indicator live while the pop-up is mounted, without
   // clobbering a day the person navigated to with the <</>> arrows.
   useEffect(() => {
-    if (!open) return;
-
-    const tick = () => setNow(new Date());
-    tick();
-    const interval = setInterval(tick, 30_000);
+    const interval = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(interval);
-  }, [open]);
+  }, []);
 
-  // On open, jump to today's schedule — or, once today's last show has ended,
-  // to tomorrow's, so the indicator has a day to land on.
-  useEffect(() => {
-    if (!open) return;
-    const current = new Date();
-    const today = getLocalWeeklySchedule(current)[current.getDay()];
-    setDayIndex(isPastLastSlot(today, current) ? (current.getDay() + 1) % 7 : current.getDay());
-  }, [open]);
-
-  // Shown in the visitor's own time zone; `now` is set as soon as the pop-up opens.
-  if (!open || !now) return null;
+  // Shown in the visitor's own time zone; the modal mounts when it opens.
   const schedule = getLocalWeeklySchedule(now);
 
   const dayCount = schedule.length;
