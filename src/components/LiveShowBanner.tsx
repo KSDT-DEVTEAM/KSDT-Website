@@ -34,7 +34,7 @@ export function LiveShowBanner() {
         </button>
       </div>
 
-      <ScheduleModal open={scheduleOpen} onClose={() => setScheduleOpen(false)} />
+      {scheduleOpen && <ScheduleModal onClose={() => setScheduleOpen(false)} />}
     </section>
   );
 }
